@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-1E3A8A" alt="MOISE+ style organisation">
   <img src="https://img.shields.io/badge/reorganisation-monitor%20%C2%B7%20design%20%C2%B7%20select%20%C2%B7%20apply-0F766E" alt="Reorganisation in four steps">
   <a href="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-20-2F855A?logo=pytest&logoColor=white" alt="20 tests">
+  <img src="https://img.shields.io/badge/tests-23-2F855A?logo=pytest&logoColor=white" alt="23 tests">
 </p>
 
 <p align="center">
@@ -102,7 +102,8 @@ At each step, the manager:
      together that should not be;
    - *design*: a breadth-first search over adopt and leave steps, each
      one checked, which returns the shortest plans that leave no
-     problem;
+     problem. It searches as deep as a transaction may be long, and it
+     tries only the best few agents for each short role;
    - *selection*: the cheapest plan, with the fewest changes first, then
      the least busy agents. An LLM can do this step instead;
    - *consent*: every agent the plan asks to adopt a role may decline.
@@ -126,7 +127,8 @@ together, and `tank_a` gives one of them up to another agent.
 | Stability | `cooldown: 2` | a new role is kept 2 ticks, unless the agent can no longer play it |
 | No useless moves | `adopt_only_if_needed` | a request to adopt a role that is not short is refused |
 | Who is served first | `request_order: specialised_first` | leaves first, then the most specialised agents (`fifo` keeps arrival order) |
-| Size of a change | `max_changes_per_transaction: 4` | for each transaction |
+| Size of a change | `max_changes_per_transaction: 4` | for each transaction; also how deep design searches |
+| Search width | `candidates_per_role: 3` | design tries the 3 best agents per short role: free, then specialised |
 
 | Module | What it does |
 |---|---|
@@ -180,6 +182,30 @@ make a field crew supervisor.
 | Demazeau: Vowels | the Organisation is explicit and separate from the Agents; the Environment (the network) changes the organisation's needs |
 | Boissier et al.: Multi-Agent Oriented Programming | the organisation as a first-class object that agents can see and ask to change |
 
+## Scale
+
+```bash
+python scenarios/scale.py 20 40 80 160
+```
+
+This builds a network with N extra agents and breaks three things at
+once: a demand peak, a leak, and a tank manager that loses its valves.
+The repair needs 4 changes in one transaction. Measured on a laptop:
+
+| Agents | Before: plans | Before: seconds | Now: plans | Now: seconds |
+|---:|---:|---:|---:|---:|
+| 20 | 0 | 0.07 | 41 | 0.02 |
+| 40 | 0 | 0.51 | 41 | 0.04 |
+| 80 | 0 | 3.95 | 41 | 0.07 |
+| 160 | 0 | 33.5 | 41 | 0.15 |
+
+Before, the search stopped at 3 changes, so it found no repair at all.
+It also tried every agent for every short role, so its time grew very
+fast with the number of agents. Now it searches up to the transaction
+limit and tries only the 3 best candidates per short role, and its time
+grows in line with the number of agents. The price of this: plans are
+shortest among those candidates, not among all agents.
+
 ## Local setup
 
 Python 3.10 or later.
@@ -198,14 +224,15 @@ pytest -q
 ruff check .
 ```
 
-There are 20 tests:
+There are 23 tests:
 - the rules for minimums, single steps and the cooldown;
 - handover in one transaction, and the refusals for requests;
 - shortest plans, and the repair after an exogenous change of the rules;
 - the whole scenario;
 - three tests of the LLM selector with fake models;
 - four tests of consent: declined roles, no plan left, handover refused;
-- four tests of request order: specialised agents first, leaves before adopts.
+- four tests of request order: specialised agents first, leaves before adopts;
+- three tests of scale: a 4-change repair, the bounded candidates, and time with 200 agents.
 
 On every push to `main` and every pull request, CI lints, runs the tests
 and runs the scenario.
@@ -216,7 +243,7 @@ and runs the scenario.
 |---|---|
 | [`rolemesh/`](rolemesh/) | Spec, state, changes, planner, manager, agents, LLM selector |
 | [`specs/`](specs/) | The water network's organisation |
-| [`scenarios/`](scenarios/) | The water network scenario |
+| [`scenarios/`](scenarios/) | The water network scenario and the scale benchmark |
 | [`tests/`](tests/) | Unit and scenario tests |
 | [`docs/`](docs/) | Architecture diagram |
 | [`assets/`](assets/) | Logo and scenario drawing |
@@ -230,8 +257,9 @@ Python, PyYAML, pytest, ruff and GitHub Actions.
 - One group. No sub-groups and no links between roles.
 - No missions or goals. Roles are only checked by count, capability and
   compatibility.
-- The search is breadth-first up to 3 changes. That is fine for a few
-  agents and many plans, not for hundreds of agents.
+- Design tries only the best few agents per short role, so a plan is
+  shortest among those, not among all agents. It searches at most as
+  deep as one transaction (4 changes).
 - Competing requests are ordered by a fixed rule (most specialised
   first). The agents do not negotiate with each other for a role.
 - The manager is central. Agents can decline a role a plan offers them,

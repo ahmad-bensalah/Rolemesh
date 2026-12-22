@@ -3,7 +3,13 @@
 Design is a breadth-first search over role changes. Each candidate step
 is checked with ``check_step`` on a copy of the organisation. The search
 stops at the first depth where some plans leave no problem at all, so
-the plans it returns are the shortest ones.
+the plans it returns are the shortest ones. It goes as deep as a
+transaction may be long (``max_changes_per_transaction``).
+
+To keep the search small with many agents, only the best few agents are
+tried for each short role (``candidates_per_role``): free agents first,
+then the most specialised, then by name. The plans found are still
+shortest among those candidates, not among all agents.
 
 Selection then picks one plan. The default is the cheapest: fewest
 changes first, then agents that already hold the fewest roles, so that
@@ -28,17 +34,22 @@ def candidate_changes(spec: OrgSpec, state: OrgState, now: int,
     found: set[Change] = set()
     for p in spec.problems(state):
         if p.kind == "under":
-            for agent in state.assignment:
-                found.add(adopt(agent, p.role))
+            able = [a for a in state.assignment
+                    if adopt(a, p.role) not in exclude
+                    and check_step(spec, state, adopt(a, p.role), now) is None]
+            able.sort(key=lambda a: (len(state.assignment[a]),
+                                     len(spec.playable(state.capabilities[a])), a))
+            found.update(adopt(a, p.role) for a in able[:spec.candidates_per_role])
         elif p.kind in ("incapable", "incompatible", "over"):
             agents = [p.agent] if p.agent else state.holders(p.role)
             found.update(leave(a, p.role) for a in agents)
     return sorted(c for c in found - exclude if check_step(spec, state, c, now) is None)
 
 
-def design(spec: OrgSpec, state: OrgState, now: int, max_depth: int = 3,
+def design(spec: OrgSpec, state: OrgState, now: int, max_depth: int | None = None,
            exclude: frozenset[Change] = frozenset()) -> list[Plan]:
     """Shortest plans that leave no problem, never using a change in ``exclude``."""
+    max_depth = spec.max_changes if max_depth is None else max_depth
     frontier: list[tuple[Plan, OrgState]] = [((), state)]
     seen: set[frozenset[Change]] = set()
     for _ in range(max_depth):
