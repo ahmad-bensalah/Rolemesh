@@ -23,3 +23,4 @@ rules:
   cooldown: 2                      # keep a new role at least 2 ticks (unless no longer able to play it)
   max_changes_per_transaction: 4
   adopt_only_if_needed: true       # a request to adopt a role is refused if the role is not short
+  request_order: specialised_first # agents able to play fewer roles are served first

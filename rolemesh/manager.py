@@ -3,7 +3,8 @@
 Reorganisation comes from two places:
 
 * endogenous, bottom-up: agents ask to adopt or leave a role
-  (``handle``). Requests are served first come, first served. Each one is
+  (``handle``). Requests are served first come, first served, or the
+  most specialised agents first (``request_order``). Each one is
   a transaction of one change, accepted only if it creates no new
   problem in the organisation. A request to leave that would leave a
   role short is accepted only with a handover: other agents take over in
@@ -82,9 +83,26 @@ class OrgManager:
             apply(self.state, c, now)
 
     # --- endogenous: agents' requests ---------------------------------------
+    def order(self, requests: list[Request]) -> list[Request]:
+        """The order requests are served in.
+
+        ``fifo``: as they came. ``specialised_first``: requests to leave
+        first, then requests to adopt from the agents able to play the
+        fewest roles, so versatile agents stay free for other roles. Ties
+        keep the order they came in.
+        """
+        if self.spec.request_order == "fifo":
+            return list(requests)
+
+        def key(r: Request) -> tuple:
+            if r.change.kind == "leave":
+                return (0, 0)
+            return (1, len(self.spec.playable(self.state.capabilities.get(r.agent, set()))))
+        return sorted(requests, key=key)
+
     def handle(self, requests: list[Request], now: int) -> list[tuple[Request, str | None]]:
         decisions = []
-        for r in requests:
+        for r in self.order(requests):
             why = self._refusal(r, now)
             if why is None:
                 self.commit((r.change,), now)
