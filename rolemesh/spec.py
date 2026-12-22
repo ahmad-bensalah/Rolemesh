@@ -61,6 +61,7 @@ class OrgSpec:
         self.max_changes: int = rules.get("max_changes_per_transaction", 4)
         self.adopt_only_if_needed: bool = rules.get("adopt_only_if_needed", True)
         self.request_order: str = rules.get("request_order", "fifo")
+        self.candidates_per_role: int = rules.get("candidates_per_role", 3)
         if self.request_order not in ("fifo", "specialised_first"):
             raise ValueError(f"unknown request_order {self.request_order!r}")
         self.raw = raw

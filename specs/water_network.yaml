@@ -24,3 +24,4 @@ rules:
   max_changes_per_transaction: 4
   adopt_only_if_needed: true       # a request to adopt a role is refused if the role is not short
   request_order: specialised_first # agents able to play fewer roles are served first
+  candidates_per_role: 3           # design tries the 3 best agents for each short role
