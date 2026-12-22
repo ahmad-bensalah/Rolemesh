@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-1E3A8A" alt="MOISE+ style organisation">
   <img src="https://img.shields.io/badge/reorganisation-monitor%20%C2%B7%20design%20%C2%B7%20select%20%C2%B7%20apply-0F766E" alt="Reorganisation in four steps">
   <a href="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-12-2F855A?logo=pytest&logoColor=white" alt="12 tests">
+  <img src="https://img.shields.io/badge/tests-16-2F855A?logo=pytest&logoColor=white" alt="16 tests">
 </p>
 
 <p align="center">
@@ -103,6 +103,8 @@ At each step, the manager:
      problem;
    - *selection*: the cheapest plan, with the fewest changes first, then
      the least busy agents. An LLM can do this step instead;
+   - *consent*: every agent the plan asks to adopt a role may decline.
+     That change is then excluded and the manager looks for another plan;
    - *implementation*: the plan is applied as one transaction, all of it
      or nothing.
 
@@ -132,6 +134,20 @@ together, and `tank_a` gives one of them up to another agent.
 | [`manager.py`](rolemesh/manager.py) | Requests, handovers, the four-step reorganisation, transactions, spec updates |
 | [`agents.py`](rolemesh/agents.py) | Agents that ask to change their own roles |
 | [`llm_selector.py`](rolemesh/llm_selector.py) | An LLM as the selection step |
+
+## Plans are proposals
+
+```python
+Agent("crew_2", {"field_crew", "pump"}, refuses=frozenset({"pump_operator"}))
+```
+
+When a plan asks an agent to adopt a role, the manager asks the agent
+first. If it declines, the manager records it, excludes that change, and
+designs again. In the water network, if `crew_2` declines to run the
+pumps, `pump_east` is asked instead. If everyone able to play the role
+declines, the organisation stays ill-formed, and the log says so. A
+handover works the same way: an agent may leave a role only if its
+successor agrees to take it.
 
 ## An LLM in the selection step
 
@@ -179,12 +195,13 @@ pytest -q
 ruff check .
 ```
 
-There are 12 tests:
+There are 16 tests:
 - the rules for minimums, single steps and the cooldown;
 - handover in one transaction, and the refusals for requests;
 - shortest plans, and the repair after an exogenous change of the rules;
 - the whole scenario;
-- three tests of the LLM selector with fake models.
+- three tests of the LLM selector with fake models;
+- four tests of consent: declined roles, no plan left, handover refused.
 
 On every push to `main` and every pull request, CI lints, runs the tests
 and runs the scenario.
@@ -213,13 +230,13 @@ Python, PyYAML, pytest, ruff and GitHub Actions.
   agents and many plans, not for hundreds of agents.
 - Requests are served first come, first served. There is no negotiation
   between agents that want the same role.
-- The manager is central and decides alone. Agents cannot refuse a role
-  the manager gives them in a plan.
+- The manager is central. Agents can decline a role a plan offers them,
+  but they cannot make a counter-proposal.
 
 ## Next steps
 
-- Let agents refuse or negotiate a role they are given, so that a plan
-  becomes a proposal, not an order.
+- Let agents answer a role offer with a counter-proposal, such as another
+  role they would take, not only yes or no.
 - Add missions and goals, so that a role change can be judged by the
   work it leaves undone.
 - Put Rolemesh behind [Regula](https://github.com/ahmad-bensalah/Regula),

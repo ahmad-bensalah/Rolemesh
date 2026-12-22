@@ -11,6 +11,7 @@ its own capabilities, and may ask:
 * to leave its roles at the end of its shift (``off_at``).
 
 An agent that is down asks nothing; the manager has to notice it.
+When a plan offers an agent a role, the agent may decline (``refuses``).
 Asking is all an agent can do. The manager decides.
 """
 from __future__ import annotations
@@ -30,6 +31,7 @@ class Agent:
     on_call: bool = False
     off_at: int | None = None
     down: bool = False          # a failed agent sends nothing
+    refuses: frozenset[str] = frozenset()   # roles it will not take when a plan offers them
 
     def requests(self, spec: OrgSpec, state: OrgState, now: int) -> list[Request]:
         if self.down:
@@ -52,3 +54,7 @@ class Agent:
         if self.off_at == now:
             out += [Request(me, leave(me, role), "end of shift") for role in sorted(roles)]
         return out
+
+    def consents(self, role: str) -> bool:
+        """Answer the manager when a plan offers this agent a role."""
+        return not self.down and role not in self.refuses

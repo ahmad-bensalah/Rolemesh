@@ -27,6 +27,7 @@ from pathlib import Path
 
 from rolemesh.agents import Agent
 from rolemesh.manager import OrgManager
+from rolemesh.planner import cheapest
 from rolemesh.spec import OrgSpec
 from rolemesh.state import OrgState
 
@@ -81,7 +82,9 @@ def build(selector=None) -> tuple[OrgManager, list[Agent]]:
         for role in roles:
             state.assignment[agent].add(role)
             state.since[(agent, role)] = 0
-    manager = OrgManager(spec, state) if selector is None else OrgManager(spec, state, selector)
+    by_name = {a.name: a for a in agents}
+    manager = OrgManager(spec, state, selector=selector or cheapest,
+                         consent=lambda agent, role: by_name[agent].consents(role))
     assert not spec.problems(state), spec.problems(state)
     return manager, agents
 

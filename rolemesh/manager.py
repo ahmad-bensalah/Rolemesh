@@ -13,6 +13,10 @@ Reorganisation comes from two places:
   runs the four steps of a reorganisation: monitoring, design,
   selection, implementation (``reorganise``).
 
+Plans are proposals, not orders: every agent asked to adopt a role in a
+plan is asked for its consent. If one declines, that change is excluded
+and the manager looks for another plan.
+
 A designer can also change the specification while the system runs
 (``update_spec``, exogenous reorganisation); the manager then repairs
 the organisation to fit the new rules.
@@ -21,6 +25,7 @@ Every plan is applied as a transaction: all of its changes, or none.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from .changes import Change, adopt, apply, check_step
@@ -48,8 +53,11 @@ class Event:
 
 
 class OrgManager:
-    def __init__(self, spec: OrgSpec, state: OrgState, selector: Selector = cheapest):
+    def __init__(self, spec: OrgSpec, state: OrgState, selector: Selector = cheapest,
+                 consent: Callable[[str, str], bool] | None = None, consent_rounds: int = 5):
         self.spec, self.state, self.selector = spec, state, selector
+        self.consent = consent or (lambda agent, role: True)
+        self.consent_rounds = consent_rounds
         self.log: list[Event] = []
 
     # --- transactions -----------------------------------------------------
@@ -100,13 +108,29 @@ class OrgManager:
         """A plan where the agent leaves and others take over, in one transaction."""
         trial = self.state.copy()
         apply(trial, change, now)
-        plans = [(change, *p) for p in design(self.spec, trial, now)
-                 if adopt(change.agent, change.role) not in p]
-        plans = [p for p in plans if self.check_transaction(p, now) is None]
-        if not plans:
-            return None
-        plan = self.selector(self.spec.problems(trial), plans, self.state)
-        return plan if plan in plans else cheapest([], plans, self.state)
+        plan, _ = self._find_plan(trial, (change,), now, {adopt(change.agent, change.role)})
+        return plan
+
+    def _find_plan(self, start: OrgState, prefix: Plan, now: int,
+                   excluded: set[Change]) -> tuple[Plan | None, int]:
+        """Design, select and get consent. Returns the plan and how many were found."""
+        problems = self.spec.problems(start)
+        for _ in range(self.consent_rounds):
+            plans = [(*prefix, *p) for p in design(self.spec, start, now,
+                                                   exclude=frozenset(excluded))]
+            plans = [p for p in plans if self.check_transaction(p, now) is None]
+            if not plans:
+                return None, 0
+            plan = self.selector(problems, plans, self.state)
+            if plan not in plans or self.check_transaction(plan, now):
+                plan = cheapest(problems, plans, self.state)  # never trust the selector blindly
+            declined = [c for c in plan if c.kind == "adopt" and not self.consent(c.agent, c.role)]
+            if not declined:
+                return plan, len(plans)
+            for c in declined:
+                self.record(now, "declined", c.agent, f"will not adopt {c.role}")
+                excluded.add(c)
+        return None, 0
 
     def _refusal(self, r: Request, now: int) -> str | None:
         if r.change.agent != r.agent:
@@ -123,17 +147,13 @@ class OrgManager:
         if not problems:
             return None
         self.record(now, "monitor", self.spec.group, "; ".join(map(str, problems)))
-        plans = design(self.spec, self.state, now)                 # design
-        plans = [p for p in plans if self.check_transaction(p, now) is None]
-        if not plans:
+        plan, found = self._find_plan(self.state, (), now, set())  # design, selection, consent
+        if plan is None:
             self.record(now, "no plan", self.spec.group, "the organisation stays ill-formed")
             return None
-        plan = self.selector(problems, plans, self.state)          # selection
-        if plan not in plans or self.check_transaction(plan, now):
-            plan = cheapest(problems, plans, self.state)           # never trust the selector blindly
-        self.commit(plan, now)                                     # implementation
+        self.commit(plan, now)                                       # implementation
         self.record(now, "reorganise", self.spec.group,
-                  f"{len(plans)} plan(s) found, applied: " + ", ".join(map(str, plan)))
+                    f"{found} plan(s) found, applied: " + ", ".join(map(str, plan)))
         return plan
 
     # --- exogenous: the designer changes the rules ------------------------------
