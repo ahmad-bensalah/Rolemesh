@@ -1,0 +1,25 @@
+# Organisation of a small water distribution network.
+
+group: water_network
+
+roles:
+  supervisor:     {min: 1, max: 1, needs: [scada]}
+  pump_operator:  {min: 2, max: 4, needs: [pump]}
+  tank_manager:   {min: 1, max: 2, needs: [valves]}
+  leak_inspector: {min: 0, max: 1, needs: [field_crew]}
+  quality_guard:  {min: 1, max: 1, needs: [sensors]}
+
+# Minimums that depend on the situation.
+conditional:
+  - {when: peak_demand,   role: pump_operator,  min: 3}
+  - {when: leak_detected, role: leak_inspector, min: 1}
+
+# By default an agent plays one role. Listed pairs may be combined.
+compatibility:
+  - [tank_manager, quality_guard]
+  - [pump_operator, tank_manager]
+
+rules:
+  cooldown: 2                      # keep a new role at least 2 ticks (unless no longer able to play it)
+  max_changes_per_transaction: 4
+  adopt_only_if_needed: true       # a request to adopt a role is refused if the role is not short
