@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/organisation-MOISE%2B%20style-1E3A8A" alt="MOISE+ style organisation">
   <img src="https://img.shields.io/badge/reorganisation-monitor%20%C2%B7%20design%20%C2%B7%20select%20%C2%B7%20apply-0F766E" alt="Reorganisation in four steps">
   <a href="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Rolemesh/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-16-2F855A?logo=pytest&logoColor=white" alt="16 tests">
+  <img src="https://img.shields.io/badge/tests-20-2F855A?logo=pytest&logoColor=white" alt="20 tests">
 </p>
 
 <p align="center">
@@ -81,13 +81,15 @@ role it finds no one who could take over, so it refuses.
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="Agents, the world and the designer feed the organisation manager. Requests are handled first, first come first served, one change per transaction, accepted if they create no new problem, with a handover for a leave that would empty a role. If something is still wrong, the manager runs 1 monitoring, 2 design by breadth-first search, 3 selection of the cheapest plan or by an LLM among checked plans, and 4 implementation as one transaction. Accepted changes update the organisational state, which holds roles, capabilities and facts; the spec is in YAML." width="900">
+  <img src="docs/architecture.svg" alt="Agents, the world and the designer feed the organisation manager. Requests are handled first, the most specialised agents first, one change per transaction, accepted if they create no new problem, with a handover for a leave that would empty a role. If something is still wrong, the manager runs 1 monitoring, 2 design by breadth-first search, 3 selection of the cheapest plan or by an LLM among checked plans, and 4 implementation as one transaction. Accepted changes update the organisational state, which holds roles, capabilities and facts; the spec is in YAML." width="900">
 </p>
 
 At each step, the manager:
 
-1. **handles requests**, first come, first served. A request is one
-   change. It is refused if an agent asks for someone else's role, if it
+1. **handles requests**. Requests to leave come first. Then requests to
+   adopt, from the agents able to play the fewest roles first, so
+   versatile agents stay free; ties keep the order they came in. A
+   request is one change. It is refused if an agent asks for someone else's role, if it
    asks to adopt a role that is not short, if a step breaks a rule, or if
    the change would create a problem the organisation did not have. A
    request to leave that would leave a role short is accepted only if
@@ -123,6 +125,7 @@ together, and `tank_a` gives one of them up to another agent.
 | Roles one agent may combine | `compatibility:` | at each `adopt`, and by monitoring |
 | Stability | `cooldown: 2` | a new role is kept 2 ticks, unless the agent can no longer play it |
 | No useless moves | `adopt_only_if_needed` | a request to adopt a role that is not short is refused |
+| Who is served first | `request_order: specialised_first` | leaves first, then the most specialised agents (`fifo` keeps arrival order) |
 | Size of a change | `max_changes_per_transaction: 4` | for each transaction |
 
 | Module | What it does |
@@ -195,13 +198,14 @@ pytest -q
 ruff check .
 ```
 
-There are 16 tests:
+There are 20 tests:
 - the rules for minimums, single steps and the cooldown;
 - handover in one transaction, and the refusals for requests;
 - shortest plans, and the repair after an exogenous change of the rules;
 - the whole scenario;
 - three tests of the LLM selector with fake models;
-- four tests of consent: declined roles, no plan left, handover refused.
+- four tests of consent: declined roles, no plan left, handover refused;
+- four tests of request order: specialised agents first, leaves before adopts.
 
 On every push to `main` and every pull request, CI lints, runs the tests
 and runs the scenario.
@@ -228,8 +232,8 @@ Python, PyYAML, pytest, ruff and GitHub Actions.
   compatibility.
 - The search is breadth-first up to 3 changes. That is fine for a few
   agents and many plans, not for hundreds of agents.
-- Requests are served first come, first served. There is no negotiation
-  between agents that want the same role.
+- Competing requests are ordered by a fixed rule (most specialised
+  first). The agents do not negotiate with each other for a role.
 - The manager is central. Agents can decline a role a plan offers them,
   but they cannot make a counter-proposal.
 

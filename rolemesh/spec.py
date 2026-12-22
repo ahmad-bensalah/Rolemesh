@@ -60,6 +60,9 @@ class OrgSpec:
         self.cooldown: int = rules.get("cooldown", 0)
         self.max_changes: int = rules.get("max_changes_per_transaction", 4)
         self.adopt_only_if_needed: bool = rules.get("adopt_only_if_needed", True)
+        self.request_order: str = rules.get("request_order", "fifo")
+        if self.request_order not in ("fifo", "specialised_first"):
+            raise ValueError(f"unknown request_order {self.request_order!r}")
         self.raw = raw
 
     @classmethod
@@ -69,6 +72,10 @@ class OrgSpec:
     def min_for(self, role: str, facts: set[str]) -> int:
         active = [c.min for c in self.conditions if c.role == role and c.when in facts]
         return max([self.roles[role].min, *active])
+
+    def playable(self, capabilities: set[str]) -> list[str]:
+        """The roles an agent with these capabilities could play."""
+        return [name for name, r in self.roles.items() if r.needs <= capabilities]
 
     def compatible_with(self, role: str, others: set[str]) -> bool:
         return all(frozenset((role, o)) in self.compatible for o in others - {role})
