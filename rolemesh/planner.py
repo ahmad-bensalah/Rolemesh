@@ -23,7 +23,8 @@ Plan = tuple[Change, ...]
 Selector = Callable[[list[Problem], list[Plan], OrgState], Plan]
 
 
-def candidate_changes(spec: OrgSpec, state: OrgState, now: int) -> list[Change]:
+def candidate_changes(spec: OrgSpec, state: OrgState, now: int,
+                      exclude: frozenset[Change] = frozenset()) -> list[Change]:
     found: set[Change] = set()
     for p in spec.problems(state):
         if p.kind == "under":
@@ -32,16 +33,18 @@ def candidate_changes(spec: OrgSpec, state: OrgState, now: int) -> list[Change]:
         elif p.kind in ("incapable", "incompatible", "over"):
             agents = [p.agent] if p.agent else state.holders(p.role)
             found.update(leave(a, p.role) for a in agents)
-    return sorted(c for c in found if check_step(spec, state, c, now) is None)
+    return sorted(c for c in found - exclude if check_step(spec, state, c, now) is None)
 
 
-def design(spec: OrgSpec, state: OrgState, now: int, max_depth: int = 3) -> list[Plan]:
+def design(spec: OrgSpec, state: OrgState, now: int, max_depth: int = 3,
+           exclude: frozenset[Change] = frozenset()) -> list[Plan]:
+    """Shortest plans that leave no problem, never using a change in ``exclude``."""
     frontier: list[tuple[Plan, OrgState]] = [((), state)]
     seen: set[frozenset[Change]] = set()
     for _ in range(max_depth):
         solutions, nxt = [], []
         for plan, st in frontier:
-            for change in candidate_changes(spec, st, now):
+            for change in candidate_changes(spec, st, now, exclude):
                 key = frozenset((*plan, change))
                 if key in seen:
                     continue
