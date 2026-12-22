@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <title>Rolemesh logo: a mesh of agents in role colours; one role passes from one agent to another along a curved arrow</title>
+  <circle cx="100" cy="100" r="92" fill="#eff6ff" stroke="#bfdbfe" stroke-width="3"/>
+  <g stroke="#1e3a8a" stroke-width="3" opacity="0.35">
+    <line x1="56" y1="62" x2="144" y2="62"/>
+    <line x1="56" y1="62" x2="56" y2="138"/>
+    <line x1="144" y1="62" x2="144" y2="138"/>
+    <line x1="56" y1="138" x2="144" y2="138"/>
+    <line x1="56" y1="62" x2="144" y2="138"/>
+    <line x1="144" y1="62" x2="56" y2="138"/>
+  </g>
+  <g stroke="#1e3a8a" stroke-width="4">
+    <circle cx="56" cy="62" r="15" fill="#60a5fa"/>
+    <circle cx="144" cy="62" r="15" fill="#34d399"/>
+    <circle cx="56" cy="138" r="15" fill="#ffffff" stroke-dasharray="5 4"/>
+    <circle cx="144" cy="138" r="15" fill="#fbbf24"/>
+    <circle cx="100" cy="100" r="11" fill="#1e3a8a"/>
+  </g>
+  <path d="M72 150 C92 176 120 176 132 152" fill="none" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+  <path d="M124 150 L134 148 L136 158" fill="none" stroke="#fbbf24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

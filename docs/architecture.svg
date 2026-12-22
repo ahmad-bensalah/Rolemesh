@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440"
+     font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Rolemesh architecture: agents' requests and the world's events reach the organisation manager, which accepts, hands over or refuses requests, then runs monitoring, design, selection and implementation on the organisational state</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#334155"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1e3a8a"/>
+    </marker>
+    <style>
+      .box   { fill: #ffffff; stroke: #334155; stroke-width: 1.5; }
+      .step  { fill: #ffffff; stroke: #1e3a8a; stroke-width: 1.8; }
+      .title { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .name  { font-size: 13px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+      .sub   { font-size: 11px; fill: #64748b; text-anchor: middle; }
+      .mono  { font-family: Consolas, Menlo, monospace; font-size: 11px; fill: #64748b; }
+      .label { font-size: 12px; fill: #334155; }
+    </style>
+  </defs>
+  <rect width="960" height="440" fill="#f8fafc"/>
+
+  <!-- inputs -->
+  <rect class="box" x="24" y="60" width="180" height="70" rx="8"/>
+  <text class="name" x="114" y="88">Agents</text>
+  <text class="sub" x="114" y="106">ask to adopt or leave</text>
+  <text class="sub" x="114" y="121">their own roles</text>
+
+  <rect class="box" x="24" y="166" width="180" height="70" rx="8"/>
+  <text class="name" x="114" y="194">World</text>
+  <text class="sub" x="114" y="212">facts (peak_demand, leak)</text>
+  <text class="sub" x="114" y="227">lost capabilities</text>
+
+  <rect class="box" x="24" y="272" width="180" height="70" rx="8"/>
+  <text class="name" x="114" y="300">Designer</text>
+  <text class="sub" x="114" y="318">changes the rules</text>
+  <text class="sub" x="114" y="333">update_spec()</text>
+
+  <!-- manager -->
+  <rect x="244" y="30" width="520" height="390" rx="14" fill="#eff6ff" stroke="#1e3a8a" stroke-width="2"/>
+  <text class="title" x="264" y="58" fill="#1e3a8a">Organisation manager</text>
+  <text class="mono" x="446" y="58">manager.py</text>
+
+  <rect class="step" x="264" y="74" width="480" height="76" rx="8"/>
+  <text class="label" x="280" y="96" font-weight="700">Requests</text>
+  <text class="mono" x="352" y="96">first come, first served</text>
+  <text class="label" x="280" y="116">One change per transaction, checked step by step. Accepted if it creates</text>
+  <text class="label" x="280" y="134">no new problem; a leave that would empty a role needs a handover.</text>
+
+  <!-- 4-step loop -->
+  <rect class="step" x="264" y="186" width="220" height="80" rx="8"/>
+  <text class="name" x="374" y="212">1 · Monitoring</text>
+  <text class="sub" x="374" y="232">spec.problems(state):</text>
+  <text class="sub" x="374" y="248">under, incapable, incompatible</text>
+
+  <rect class="step" x="524" y="186" width="220" height="80" rx="8"/>
+  <text class="name" x="634" y="212">2 · Design</text>
+  <text class="sub" x="634" y="232">breadth-first search</text>
+  <text class="sub" x="634" y="248">over role changes, shortest plans</text>
+
+  <rect class="step" x="524" y="306" width="220" height="80" rx="8"/>
+  <text class="name" x="634" y="332">3 · Selection</text>
+  <text class="sub" x="634" y="352">cheapest plan, or an LLM</text>
+  <text class="sub" x="634" y="368">choosing among checked plans</text>
+
+  <rect class="step" x="264" y="306" width="220" height="80" rx="8"/>
+  <text class="name" x="374" y="332">4 · Implementation</text>
+  <text class="sub" x="374" y="352">one transaction:</text>
+  <text class="sub" x="374" y="368">all changes or none</text>
+
+  <g stroke="#1e3a8a" stroke-width="2" fill="none" marker-end="url(#ab)">
+    <path d="M484 226 L520 226"/>
+    <path d="M634 266 L634 302"/>
+    <path d="M524 346 L488 346"/>
+  </g>
+  <path d="M504 154 L504 182" stroke="#334155" stroke-width="1.6" stroke-dasharray="5 4" fill="none" marker-end="url(#a)"/>
+  <text class="label" x="512" y="174">then, if something is still wrong</text>
+
+  <!-- inputs arrows -->
+  <g stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M204 95 L260 105"/>
+    <path d="M204 201 L260 220"/>
+    <path d="M204 307 C232 307 232 250 260 236"/>
+  </g>
+
+  <!-- state -->
+  <rect x="800" y="186" width="136" height="200" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text class="name" x="868" y="212">Org state</text>
+  <text class="mono" x="822" y="232">state.py</text>
+  <text class="label" x="814" y="258">who plays which</text>
+  <text class="label" x="814" y="274">role, since when;</text>
+  <text class="label" x="814" y="298">capabilities;</text>
+  <text class="label" x="814" y="322">facts</text>
+  <path d="M484 366 C560 410 780 410 864 390" stroke="#1e3a8a" stroke-width="2" fill="none" marker-end="url(#ab)"/>
+  <path d="M744 132 C830 132 868 145 868 182" stroke="#1e3a8a" stroke-width="2" fill="none" marker-end="url(#ab)"/>
+  <text class="label" x="752" y="160">accepted</text>
+  <text class="label" x="752" y="176">changes</text>
+
+  <rect x="800" y="60" width="136" height="60" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text class="name" x="868" y="84">Spec (YAML)</text>
+  <text class="sub" x="868" y="102">roles · conditions · rules</text>
+</svg>
