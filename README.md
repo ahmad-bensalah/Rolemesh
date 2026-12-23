@@ -78,11 +78,15 @@ repair and applies it as one transaction. At t=5, the same search turns
 `tank_a`'s request to leave into a handover for one role. For the other
 role it finds no one who could take over, so it refuses.
 
-## Architecture
+## At a glance
 
 <p align="center">
   <img src="assets/architecture.gif" alt="Animated diagram, How Rolemesh Reorganises a Team of Agents: Agents ask to change roles. The manager hands roles over, or repairs the organisation." width="900">
 </p>
+
+This animation follows one step of the organisation manager. Agents ask to leave or adopt roles: leaves come first and need a handover if a role would go short, then adoptions, least versatile agents first, one rule-checked change at a time. If a role is still uncovered, the manager monitors, searches for the shortest repair plans, picks the cheapest one and applies it as a single transaction. The result is an organisation where every role is covered. The detailed design is in the next section.
+
+## Architecture
 
 <p align="center">
   <img src="docs/architecture.svg" alt="Agents, the world and the designer feed the organisation manager. Requests are handled first, the most specialised agents first, one change per transaction, accepted if they create no new problem, with a handover for a leave that would empty a role. If something is still wrong, the manager runs 1 monitoring, 2 design by breadth-first search, 3 selection of the cheapest plan or by an LLM among checked plans, and 4 implementation as one transaction. Accepted changes update the organisational state, which holds roles, capabilities and facts; the spec is in YAML." width="900">
