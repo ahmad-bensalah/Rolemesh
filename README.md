@@ -81,6 +81,10 @@ role it finds no one who could take over, so it refuses.
 ## Architecture
 
 <p align="center">
+  <img src="assets/architecture.gif" alt="Animated diagram, How Rolemesh Reorganises a Team of Agents: Agents ask to change roles. The manager hands roles over, or repairs the organisation." width="900">
+</p>
+
+<p align="center">
   <img src="docs/architecture.svg" alt="Agents, the world and the designer feed the organisation manager. Requests are handled first, the most specialised agents first, one change per transaction, accepted if they create no new problem, with a handover for a leave that would empty a role. If something is still wrong, the manager runs 1 monitoring, 2 design by breadth-first search, 3 selection of the cheapest plan or by an LLM among checked plans, and 4 implementation as one transaction. Accepted changes update the organisational state, which holds roles, capabilities and facts; the spec is in YAML." width="900">
 </p>
 
